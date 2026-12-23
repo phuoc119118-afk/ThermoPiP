@@ -1,0 +1,59 @@
+name: ThermoPiP
+options:
+  bundleIdPrefix: com.thermopip
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  defaultConfig: Release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    PRODUCT_NAME: ThermoPiP
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_BITCODE: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+
+targets:
+  ThermoPiP:
+    type: application
+    platform: iOS
+    sources:
+      - path: ThermoPiP
+        excludes:
+          - "**/*.md"
+          - "Info.plist"
+          - "*.entitlements"
+    settings:
+      base:
+        INFOPLIST_FILE: ThermoPiP/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: ThermoPiP/Bridge/ThermoPiP-Bridging-Header.h
+        PRODUCT_BUNDLE_IDENTIFIER: com.thermopip.monitor
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+    entitlements:
+      path: ThermoPiP/ThermoPiP.entitlements
+      properties: {}
+    dependencies:
+      - sdk: AVKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreText.framework
+      - sdk: QuartzCore.framework
+      - sdk: UIKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: Combine.framework
+    scheme:
+      testTargets: []
+      configVariants:
+        - Release
+        - Debug

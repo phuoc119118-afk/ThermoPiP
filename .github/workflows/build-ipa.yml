@@ -1,0 +1,68 @@
+name: Build ThermoPiP IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        run: |
+          echo "Available Xcode versions:"
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Install XcodeGen & ldid
+        run: |
+          brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate --spec project.yml
+
+      - name: Build unsigned Release .app
+        run: |
+          xcodebuild \
+            -project ThermoPiP.xcodeproj \
+            -scheme ThermoPiP \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package standard sideload IPA (AltStore / Sideloadly / ESign / LiveContainer)
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/ThermoPiP.app build/Payload/
+          cd build && zip -qry ThermoPiP-unsigned.ipa Payload
+          ls -lh ThermoPiP-unsigned.ipa
+
+      - name: Package TrollStore TIPA (with IOKit entitlements)
+        run: |
+          rm -rf build/Payload-TS
+          mkdir -p build/Payload-TS
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/ThermoPiP.app build/Payload-TS/
+          ldid -SThermoPiP/ThermoPiP.trollstore.entitlements build/Payload-TS/ThermoPiP.app/ThermoPiP
+          mv build/Payload-TS Payload
+          zip -qry build/ThermoPiP-TrollStore.tipa Payload
+          rm -rf Payload
+          ls -lh build/ThermoPiP-TrollStore.tipa
+
+      - name: Upload IPA & TIPA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThermoPiP-Builds
+          path: |
+            build/ThermoPiP-unsigned.ipa
+            build/ThermoPiP-TrollStore.tipa
+          retention-days: 30
